@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>温暖小游戏 - 第一关</title>
+<style>
+body, html {
+    margin: 0;
+    padding: 0;
+    font-family: "Arial", sans-serif;
+    overflow: hidden;
+    touch-action: manipulation;
+}
+
+/* 渐变背景 */
+.screen {
+    position: absolute;
+    top:0; left:0;
+    width: 100%; height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
+    box-sizing: border-box;
+    transition: background 1s;
+}
+#home { background: linear-gradient(to bottom right, #ADD8E6, #FFB6C1); z-index: 9999; }
+#game { background: linear-gradient(to bottom right, #87CEEB, #B0E0E6); display:none; }
+#end { background: linear-gradient(to bottom right, #D8BFD8, #E6E6FA); display:none; }
+
+button {
+    padding: 12px 25px;
+    font-size: 20px;
+    border: none;
+    border-radius: 12px;
+    background-color: #1E90FF;
+    color: white;
+    cursor: pointer;
+    margin-top: 20px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    transition: transform 0.3s, background-color 0.3s, box-shadow 0.3s;
+}
+button:hover {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+}
+button:active { 
+    transform: scale(0.95); 
+    background-color: #104E8B; 
+}
+
+.item {
+    position: absolute;
+    width: 70px;
+    height: 70px;
+    cursor: pointer;
+    user-select: none;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-weight: bold;
+    font-size: 16px;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+.item:hover { 
+    transform: scale(1.2) rotate(5deg);
+    box-shadow: 0 0 20px rgba(0,0,0,0.3);
+}
+
+#message {
+    position: absolute;
+    bottom: 50px;
+    font-size: 20px;
+    text-align: center;
+    width: 100%;
+    min-height: 30px;
+    background: linear-gradient(to right, #1E90FF, #104E8B);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+}
+
+#end h1 { 
+    font-size: 28px; 
+    color: #104E8B; 
+    animation: fadeIn 1s forwards, pop 1s forwards;
+}
+#end p { 
+    font-size: 22px; 
+    color: #1E90FF; 
+    animation: fadeIn 2s forwards; 
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+}
+
+/* 动画效果 */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px);}
+    to { opacity: 1; transform: translateY(0);}
+}
+@keyframes pop {
+    0% { transform: scale(0.8);}
+    50% { transform: scale(1.2);}
+    100% { transform: scale(1);}
+}
+
+/* 爱心特效 */
+.heart {
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    background: red;
+    transform: rotate(-45deg);
+    animation: floatUp linear forwards;
+}
+.heart::before, .heart::after {
+    content: "";
+    position: absolute;
+    width: 15px;
+    height: 15px;
+    background: red;
+    border-radius: 50%;
+}
+.heart::before { top: -7.5px; left: 0; }
+.heart::after { left: 7.5px; top: 0; }
+@keyframes floatUp {
+    0% { opacity:1; transform: translateY(0) scale(1) rotate(-45deg);}
+    100% { opacity:0; transform: translateY(-300px) scale(1.5) rotate(-45deg);}
+}
+</style>
+</head>
+<body>
+
+<!-- 首页 -->
+<div id="home" class="screen">
+    <h1>这是思凝为嘉乐哥哥写的</h1>
+    <button id="startBtn">点击进入游戏</button>
+</div>
+
+<!-- 游戏界面 -->
+<div id="game" class="screen">
+    <div id="message"></div>
+</div>
+
+<!-- 结尾界面 -->
+<div id="end" class="screen">
+    <h1>哥哥，记得好好照顾自己哦 ❤️</h1>
+    <p>来自思凝～</p>
+    <button id="nextBtn">进入下一关</button>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    const home=document.getElementById('home');
+    const game=document.getElementById('game');
+    const end=document.getElementById('end');
+    const message=document.getElementById('message');
+    const startBtn=document.getElementById('startBtn');
+    const nextBtn=document.getElementById('nextBtn');
+
+    const itemsInfo=[
+        {name:'水杯', color:'#00BFFF', msg:'记得多喝水哦，嗓子不能干，哥哥还要哄其它女生～'},
+        {name:'水果', color:'#FF6347', msg:'多吃水果补充维生素，这样哥哥就可以白白的～'},
+        {name:'太阳', color:'#FFD700', msg:'每天晒晒太阳，保持好心情，给自己正能量～'},
+        {name:'床', color:'#ADFF2F', msg:'记得按时休息，睡个好觉，少熬夜～'},
+        {name:'香烟', color:'#FF69B4', msg:'少一点吸烟，哥哥就可以活很久～'}
+    ];
+
+    let remainingItems=[];
+    let createHeartsInterval=null;
+
+    startBtn.addEventListener('click', startGame);
+    nextBtn.addEventListener('click', ()=>{ window.location.href='j2.html'; });
+
+    function startGame(){
+        home.style.display='none';
+        game.style.display='flex';
+        remainingItems=[...itemsInfo];
+        createHearts();
+        spawnItemsWithAnimation();
+    }
+
+    function spawnItemsWithAnimation(){
+        remainingItems.forEach(item=>{
+            const div=document.createElement('div');
+            div.className='item';
+            div.style.backgroundColor=item.color;
+            let edge=Math.floor(Math.random()*4);
+            switch(edge){
+                case 0: div.style.left='-80px'; div.style.top=Math.random()*window.innerHeight+'px'; break;
+                case 1: div.style.left=window.innerWidth+'px'; div.style.top=Math.random()*window.innerHeight+'px'; break;
+                case 2: div.style.left=Math.random()*window.innerWidth+'px'; div.style.top='-80px'; break;
+                case 3: div.style.left=Math.random()*window.innerWidth+'px'; div.style.top=window.innerHeight+'px'; break;
+            }
+            div.textContent=item.name;
+            div.onclick=()=>collectItem(div,item);
+            game.appendChild(div);
+            let targetX=Math.random()*(window.innerWidth-70);
+            let targetY=Math.random()*(window.innerHeight-150);
+            div.animate([{left: div.style.left, top: div.style.top},{left: targetX+'px', top: targetY+'px'}],
+                        {duration:1000+Math.random()*500,fill:'forwards', easing:'ease-in-out'});
+            setTimeout(()=>animateItem(div),1200);
+        });
+    }
+
+    function animateItem(el){
+        let dx=(Math.random()-0.5)*1.5;
+        let dy=(Math.random()-0.5)*1.5;
+        let angle=0;
+        let da=(Math.random()-0.5)*2;
+        function move(){
+            let left=parseFloat(el.style.left);
+            let top=parseFloat(el.style.top);
+            left+=dx; top+=dy; angle+=da;
+            if(left<0||left>window.innerWidth-70) dx=-dx;
+            if(top<0||top>window.innerHeight-150) dy=-dy;
+            el.style.left=left+'px';
+            el.style.top=top+'px';
+            el.style.transform=`rotate(${angle}deg)`;
+            requestAnimationFrame(move);
+        }
+        move();
+    }
+
+    function showMessage(text){
+        message.textContent='';
+        let i=0;
+        function type(){
+            if(i<text.length){
+                message.textContent+=text[i++];
+                setTimeout(type,40);
+            }
+        }
+        type();
+    }
+
+    function collectItem(div,item){
+        div.style.transition='transform 0.3s, opacity 0.3s';
+        div.style.transform+=' scale(0.5) rotate(20deg)';
+        div.style.opacity='0';
+        setTimeout(()=>div.remove(),300);
+        showMessage(item.msg);
+        remainingItems=remainingItems.filter(i=>i.name!==item.name);
+        if(remainingItems.length===0) setTimeout(endGame,1200);
+    }
+
+    function endGame(){
+        game.style.display='none';
+        end.style.display='flex';
+        createHeartsInterval=setInterval(createHearts,300);
+    }
+
+    function createHearts(){
+        const heart=document.createElement('div');
+        heart.className='heart';
+        heart.style.left=Math.random()*window.innerWidth+'px';
+        heart.style.width=heart.style.height=(10+Math.random()*20)+'px';
+        heart.style.opacity=0.7+Math.random()*0.3;
+        heart.style.animationDuration=3+Math.random()*2+'s';
+        document.body.appendChild(heart);
+        setTimeout(()=>heart.remove(),5000);
+    }
+});
+</script>
+
+</body>
+</html>
+

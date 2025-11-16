@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>迷宫小游戏 - 第2关</title>
+<style>
+body, html {
+    margin:0; padding:0;
+    font-family:Arial, sans-serif;
+    background: linear-gradient(135deg,#f0f8ff,#e6e6fa);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    height:100vh;
+    overflow:hidden;
+}
+canvas {
+    background:#ffffff;
+    box-shadow: 0 0 30px rgba(0,0,0,0.3);
+    touch-action:none;
+    border-radius:12px;
+}
+#controls {
+    margin-top:15px;
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:12px;
+}
+button {
+    font-size:22px;
+    padding:14px 22px;
+    border:none;
+    border-radius:12px;
+    background: linear-gradient(145deg,#9370db,#ba55d3);
+    color:white;
+    box-shadow: 0 6px 12px rgba(0,0,0,0.2);
+    cursor:pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+}
+button:active { 
+    transform: scale(0.92); 
+    box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+}
+#message {
+    margin-top:12px;
+    font-size:22px;
+    color:#ff4500;
+    text-align:center;
+    text-shadow: 1px 1px 2px #fff;
+}
+#encourage {
+    margin-top:8px;
+    font-size:18px;
+    color:#d2691e;
+    text-align:center;
+    font-weight:bold;
+}
+</style>
+</head>
+<body>
+<canvas id="mazeCanvas" width="360" height="360"></canvas>
+<div id="controls">
+    <button id="up">⬆️</button>
+    <button id="left">⬅️</button>
+    <button id="down">⬇️</button>
+    <button id="right">➡️</button>
+</div>
+<div id="message"></div>
+<div id="encourage">樱花树下站谁都美🌸</div>
+
+<script>
+// 迷宫配置：0=空地, 1=墙, 2=起点, 3=终点
+const maze = [
+    [1,1,1,1,1,1,1,1,1,1],
+    [1,2,0,0,1,0,0,0,3,1],
+    [1,0,1,0,1,0,1,0,1,1],
+    [1,0,1,0,0,0,1,0,0,1],
+    [1,0,1,1,1,0,1,1,0,1],
+    [1,0,0,0,1,0,0,1,0,1],
+    [1,1,1,0,1,1,0,1,0,1],
+    [1,0,0,0,0,0,0,1,0,1],
+    [1,0,1,1,1,1,0,0,0,1],
+    [1,1,1,1,1,1,1,1,1,1]
+];
+
+const canvas = document.getElementById('mazeCanvas');
+const ctx = canvas.getContext('2d');
+const cellSize = canvas.width / maze[0].length;
+
+let player = {x:1, y:1, px:1, py:1};
+const endPos = {x:8, y:1};
+const message = document.getElementById('message');
+let trail = [];
+
+// 背景粒子
+let particles = [];
+for(let i=0;i<50;i++){
+    particles.push({
+        x: Math.random()*canvas.width,
+        y: Math.random()*canvas.height,
+        r: Math.random()*2+1,
+        dx: Math.random()*0.5-0.25,
+        dy: Math.random()*0.5-0.25
+    });
+}
+
+function drawParticles(){
+    particles.forEach(p=>{
+        ctx.fillStyle = "rgba(200,200,255,0.05)";
+        ctx.beginPath();
+        ctx.arc(p.x,p.y,p.r,0,2*Math.PI);
+        ctx.fill();
+        p.x += p.dx; p.y += p.dy;
+        if(p.x<0) p.x=canvas.width;
+        if(p.x>canvas.width) p.x=0;
+        if(p.y<0) p.y=canvas.height;
+        if(p.y>canvas.height) p.y=0;
+    });
+}
+
+function drawMaze(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    drawParticles();
+    for(let y=0;y<maze.length;y++){
+        for(let x=0;x<maze[0].length;x++){
+            switch(maze[y][x]){
+                case 1:
+                    ctx.fillStyle = "#000000"; // 墙体黑色
+                    ctx.shadowColor = "rgba(0,0,0,0.1)";
+                    ctx.shadowBlur = 6;
+                    break;
+                case 2:
+                    ctx.fillStyle = "#FFFACD";
+                    ctx.shadowColor = "rgba(255,250,205,0.6)";
+                    ctx.shadowBlur = 12;
+                    break;
+                case 3:
+                    ctx.fillStyle = "#FFB6C1";
+                    ctx.shadowColor = "rgba(255,182,193,0.6)";
+                    ctx.shadowBlur = 12;
+                    break;
+                default:
+                    ctx.fillStyle = "#FDF5E6";
+                    ctx.shadowColor = "transparent";
+            }
+            ctx.fillRect(x*cellSize, y*cellSize, cellSize, cellSize);
+            ctx.strokeStyle="#ddd";
+            ctx.lineWidth = 1;
+            ctx.strokeRect(x*cellSize, y*cellSize, cellSize, cellSize);
+        }
+    }
+
+    // 绘制轨迹
+    trail.forEach(p=>{
+        ctx.fillStyle = "rgba(30,144,255,0.3)";
+        ctx.beginPath();
+        ctx.arc(p.x*cellSize + cellSize/2, p.y*cellSize + cellSize/2, cellSize/4,0,2*Math.PI);
+        ctx.fill();
+    });
+
+    // 玩家光球
+    const px = player.px * cellSize + cellSize/2;
+    const py = player.py * cellSize + cellSize/2;
+    const gradBall = ctx.createRadialGradient(px-3, py-3, 2, px, py, cellSize/3);
+    gradBall.addColorStop(0, "#00BFFF");
+    gradBall.addColorStop(1, "#1E90FF");
+    ctx.fillStyle = gradBall;
+    ctx.shadowColor = "rgba(30,144,255,0.5)";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.arc(px, py, cellSize/3,0,2*Math.PI);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+}
+
+function animateMove(targetX, targetY){
+    const steps = 12;
+    let step = 0;
+    const startX = player.px;
+    const startY = player.py;
+    const dx = (targetX - startX)/steps;
+    const dy = (targetY - startY)/steps;
+
+    function animate(){
+        if(step<steps){
+            player.px += dx;
+            player.py += dy;
+            drawMaze();
+            step++;
+            requestAnimationFrame(animate);
+        } else {
+            player.x = targetX;
+            player.y = targetY;
+            player.px = targetX;
+            player.py = targetY;
+            trail.push({x:player.x, y:player.y});
+            if(trail.length>20) trail.shift();
+            drawMaze();
+            checkWin();
+        }
+    }
+    animate();
+}
+
+function move(dx, dy){
+    const newX = player.x + dx;
+    const newY = player.y + dy;
+    if(maze[newY][newX] !== 1){
+        animateMove(newX,newY);
+    }
+}
+
+function checkWin(){
+    if(player.x === endPos.x && player.y === endPos.y){
+        message.textContent="🎉恭喜你到达终点，进入下一关！";
+        firework();
+        setTimeout(()=>{ window.location.href="j3.html"; }, 1000);
+    }
+}
+
+function firework(){
+    const colors = ["#FF6347","#FFD700","#1E90FF","#32CD32","#FF69B4"];
+    let count=0;
+    function drawFirework(){
+        if(count>20) return;
+        for(let i=0;i<12;i++){
+            const angle = Math.random()*2*Math.PI;
+            const r = Math.random()*50;
+            const x = player.x*cellSize + cellSize/2 + r*Math.cos(angle);
+            const y = player.y*cellSize + cellSize/2 + r*Math.sin(angle);
+            ctx.fillStyle = colors[Math.floor(Math.random()*colors.length)];
+            ctx.beginPath();
+            ctx.arc(x,y,4,0,2*Math.PI);
+            ctx.fill();
+        }
+        count++;
+        requestAnimationFrame(drawFirework);
+    }
+    drawFirework();
+}
+
+// 按键事件
+document.getElementById('up').addEventListener('click', ()=>move(0,-1));
+document.getElementById('down').addEventListener('click', ()=>move(0,1));
+document.getElementById('left').addEventListener('click', ()=>move(-1,0));
+document.getElementById('right').addEventListener('click', ()=>move(1,0));
+
+// 手机滑动操作
+let startX, startY;
+canvas.addEventListener('touchstart', e=>{
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+});
+canvas.addEventListener('touchend', e=>{
+    const endX = e.changedTouches[0].clientX;
+    const endY = e.changedTouches[0].clientY;
+    const dx = endX - startX;
+    const dy = endY - startY;
+    if(Math.abs(dx) > Math.abs(dy)){
+        if(dx>0) move(1,0);
+        else move(-1,0);
+    }else{
+        if(dy>0) move(0,1);
+        else move(0,-1);
+    }
+});
+
+// 动态更新背景粒子
+function animateBackground(){
+    drawMaze();
+    requestAnimationFrame(animateBackground);
+}
+animateBackground();
+</script>
+</body>
+</html>
+
+
+

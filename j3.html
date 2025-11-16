@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>迷宫小游戏 - 第3关</title>
+<style>
+body, html {
+    margin:0; padding:0;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg,#ffe4e1,#fff0f5);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    min-height:100vh;
+}
+h2 {
+    color:#ff69b4;
+    text-align:center;
+    margin-bottom:15px;
+}
+#question-box {
+    width:90%;
+    max-width:420px;
+    background:white;
+    border-radius:15px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    padding:25px;
+    text-align:center;
+}
+button.option {
+    display:block;
+    width:100%;
+    padding:14px;
+    margin:10px 0;
+    border:none;
+    border-radius:12px;
+    background: linear-gradient(145deg,#ffb6c1,#ff69b4);
+    color:white;
+    font-size:18px;
+    cursor:pointer;
+    transition: all 0.2s ease;
+    box-shadow: 0 5px 10px rgba(0,0,0,0.15);
+}
+button.option:hover {
+    transform: scale(1.02);
+}
+button.option.correct {
+    background: #32CD32 !important;
+}
+button.option.wrong {
+    background: #FF4500 !important;
+}
+#message {
+    margin-top:12px;
+    font-size:18px;
+    color:#ff4500;
+}
+#encourage {
+    margin-top:12px;
+    font-size:18px;
+    color:#d2691e;
+    font-weight:bold;
+}
+</style>
+</head>
+<body>
+<h2>第三关：选择题挑战</h2>
+<div id="question-box">
+    <div id="question"></div>
+    <div id="options"></div>
+    <div id="message"></div>
+</div>
+<div id="encourage">樱花树下站谁都美🌸</div>
+
+<script>
+const questions = [
+    {
+        q: "1. 和哥哥第一次相遇地点？",
+        options: ["A. 约会软件", "B. 上厕所不小心偶遇", "C. 淘宝订单", "D. 睡梦里"],
+        answer: "C. 淘宝订单"
+    },
+    {
+        q: "2. 哥哥最讨妹妹喊他什么？",
+        options: ["A. 阿姨", "B. 大爷", "C. 妈妈", "D. 老师"],
+        answer: "D. 老师"
+    },
+    {
+        q: "3. 哥哥答应妹妹的一件事？",
+        options: ["A. 一起放弃生活去乞讨", "B. 带妹妹走出深山", "C. 去妹妹的葬礼嘲笑她不懂爱", "D. 来妹妹的演唱会"],
+        answer: "B. 带妹妹走出深山"
+    },
+    {
+        q: "4. 妹妹的心愿？",
+        options: ["A. 哥哥平安喜乐", "B. 哥哥一直被男人骚扰", "C. 哥哥一直宠着妹妹", "D. 哥哥一直都在"],
+        answer: "A. 哥哥平安喜乐"
+    },
+    {
+        q: "5. 哥哥平时最喜欢？",
+        options: ["A. 和大长腿妹子聊天", "B. 去深山探险找更多“妹妹”", "C. 和乌龟竞速比赛", "D. 吸烟"],
+        answer: "D. 吸烟"
+    }
+];
+
+let current = 0;
+const questionEl = document.getElementById('question');
+const optionsEl = document.getElementById('options');
+const messageEl = document.getElementById('message');
+
+function showQuestion() {
+    messageEl.textContent = '';
+    const q = questions[current];
+    questionEl.textContent = q.q;
+    optionsEl.innerHTML = '';
+    q.options.forEach(opt=>{
+        const btn = document.createElement('button');
+        btn.textContent = opt.trim();
+        btn.className = 'option';
+        btn.onclick = ()=>checkAnswer(btn, opt.trim());
+        optionsEl.appendChild(btn);
+    });
+}
+
+function checkAnswer(btn, selected){
+    const correct = questions[current].answer.trim();
+    const allBtns = document.querySelectorAll('button.option');
+    allBtns.forEach(b=>b.disabled = true);
+
+    if(selected === correct){
+        btn.classList.add('correct');
+        messageEl.textContent = "✅回答正确！即将进入下一题...";
+        setTimeout(()=>{
+            current++;
+            if(current < questions.length){
+                showQuestion();
+            } else {
+                // 所有题完成，进入下一关
+                window.location.href = "j4.html";
+            }
+        }, 1000);
+    } else {
+        btn.classList.add('wrong');
+        messageEl.textContent = "❌回答错误，请重新选择";
+        setTimeout(()=>{
+            btn.classList.remove('wrong');
+            allBtns.forEach(b=>b.disabled=false);
+            messageEl.textContent = '';
+        }, 800);
+    }
+}
+
+showQuestion();
+</script>
+</body>
+</html>
+
